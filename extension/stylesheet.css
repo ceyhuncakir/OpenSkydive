@@ -1,0 +1,63 @@
+/* The bar under the top panel: task box, "paused" notice, final message. */
+.openskydive-bar {
+    background-color: rgba(17, 19, 27, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    padding: 8px 12px;
+    spacing: 10px;
+}
+
+.openskydive-label {
+    color: rgba(236, 239, 244, 0.96);
+    font-size: 14px;
+    padding: 0 6px;
+}
+
+.openskydive-entry {
+    width: 560px;
+    color: #ffffff;
+    font-size: 15px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 8px 12px;
+}
+
+.openskydive-button {
+    color: #ffffff;
+    font-weight: bold;
+    background-color: rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 6px 16px;
+}
+
+.openskydive-button:hover {
+    background-color: rgba(255, 255, 255, 0.26);
+}
+
+.openskydive-stop {
+    background-color: #c01c28;
+}
+
+.openskydive-stop:hover {
+    background-color: #e01b24;
+}
+
+/* Status in the top panel while a task runs. Click it to stop. */
+.openskydive-indicator {
+    color: #ffffff;
+    font-weight: bold;
+    background-color: #c64600;
+    border-radius: 12px;
+    padding: 0 12px;
+    margin: 4px 6px;
+}
+
+/* Where the next click will land. */
+.openskydive-ring {
+    width: 44px;
+    height: 44px;
+    border: 3px solid #ff7800;
+    border-radius: 25px;  /* half of the width plus both borders: a circle */
+    background-color: rgba(255, 120, 0, 0.20);
+}

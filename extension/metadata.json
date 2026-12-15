@@ -1,0 +1,10 @@
+{
+  "uuid": "openskydive@ceyhun.dev",
+  "name": "OpenSkydive",
+  "description": "On-screen layer for the OpenSkydive harness: a shortcut and a box to give it a task, a status line, a highlight where it is about to click, a stop control, and a pause as soon as you touch the mouse or keyboard.",
+  "shell-version": ["47", "48", "49"],
+  "version": 1,
+  "session-modes": ["user"],
+  "settings-schema": "org.gnome.shell.extensions.openskydive",
+  "url": "https://github.com/ceyhuncakir/OpenSkydive"
+}

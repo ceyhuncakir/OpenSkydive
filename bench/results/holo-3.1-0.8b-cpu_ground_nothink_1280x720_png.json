@@ -1,0 +1,108 @@
+{
+ "config": {
+  "model": "holo-3.1-0.8b-cpu",
+  "mode": "ground",
+  "think": false,
+  "tool_choice": null,
+  "screen": "1920x1080",
+  "send": "1280x720",
+  "format": "png",
+  "tag": "",
+  "gpu_before": "NVIDIA GeForce RTX 4090, 16678 MiB, 24564 MiB, 3 %",
+  "date": "2026-12-15 02:19"
+ },
+ "summary": {
+  "n": 5,
+  "hit_rate": 1.0,
+  "no_click": 0,
+  "total_ms_p50": 9304.2,
+  "total_ms_p90": 9900.5,
+  "ttft_ms_p50": 9304.2,
+  "encode_ms_p50": 8.4,
+  "see_to_click_ms_p50": 9312.6,
+  "prompt_tokens_mean": 1042,
+  "completion_tokens_mean": 14
+ },
+ "rows": [
+  {
+   "seed": 10000,
+   "label": "Redo",
+   "encode_ms": 13.9,
+   "ttft_ms": 9093.2,
+   "total_ms": 9093.2,
+   "prompt_tokens": 1042,
+   "completion_tokens": 14,
+   "cached_tokens": null,
+   "reasoning_chars": 0,
+   "click": [
+    503,
+    427
+   ],
+   "hit": true
+  },
+  {
+   "seed": 10001,
+   "label": "Inspect",
+   "encode_ms": 8.2,
+   "ttft_ms": 9900.5,
+   "total_ms": 9900.5,
+   "prompt_tokens": 1041,
+   "completion_tokens": 14,
+   "cached_tokens": null,
+   "reasoning_chars": 0,
+   "click": [
+    357,
+    673
+   ],
+   "hit": true
+  },
+  {
+   "seed": 10002,
+   "label": "Resume",
+   "encode_ms": 7.9,
+   "ttft_ms": 9180.0,
+   "total_ms": 9180.0,
+   "prompt_tokens": 1041,
+   "completion_tokens": 14,
+   "cached_tokens": null,
+   "reasoning_chars": 0,
+   "click": [
+    767,
+    197
+   ],
+   "hit": true
+  },
+  {
+   "seed": 10003,
+   "label": "Install",
+   "encode_ms": 8.4,
+   "ttft_ms": 9304.2,
+   "total_ms": 9304.2,
+   "prompt_tokens": 1041,
+   "completion_tokens": 14,
+   "cached_tokens": null,
+   "reasoning_chars": 0,
+   "click": [
+    617,
+    747
+   ],
+   "hit": true
+  },
+  {
+   "seed": 10004,
+   "label": "Annotate",
+   "encode_ms": 8.4,
+   "ttft_ms": 9445.8,
+   "total_ms": 9445.8,
+   "prompt_tokens": 1043,
+   "completion_tokens": 14,
+   "cached_tokens": null,
+   "reasoning_chars": 0,
+   "click": [
+    877,
+    417
+   ],
+   "hit": true
+  }
+ ]
+}

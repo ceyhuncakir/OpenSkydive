@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+scene_example.png
+harness/target/
+# traces written by "openskydive run --trace"
+/run[0-9]*/

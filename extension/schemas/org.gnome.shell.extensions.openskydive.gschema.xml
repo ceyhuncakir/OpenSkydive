@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.openskydive"
+          path="/org/gnome/shell/extensions/openskydive/">
+    <key name="toggle" type="as">
+      <default><![CDATA[['<Control><Alt>space']]]></default>
+      <summary>Ask OpenSkydive, or stop it</summary>
+      <description>
+        Opens the box to type a task. While a task is running, the same
+        shortcut stops it.
+      </description>
+    </key>
+    <key name="harness-path" type="s">
+      <default>''</default>
+      <summary>Path of the openskydive program</summary>
+      <description>
+        The harness binary the extension starts for each task. The install
+        script sets it.
+      </description>
+    </key>
+    <key name="endpoint" type="s">
+      <default>'http://127.0.0.1:8021/v1'</default>
+      <summary>Model server</summary>
+      <description>
+        Base URL of the OpenAI-compatible server that serves the model.
+      </description>
+    </key>
+  </schema>
+</schemalist>

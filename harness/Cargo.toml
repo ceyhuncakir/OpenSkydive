@@ -1,0 +1,19 @@
+[package]
+name = "openskydive"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+base64 = "0.23.1"
+clap = { version = "4.6.10", features = ["derive"] }
+futures-lite = "2.7.0"
+png = "0.18.1"
+serde = { version = "1.0.230", features = ["derive"] }
+# preserve_order: tool schemas must reach the model with their keys in the order written
+# (name, description, parameters), as in its training data. Sorted keys made a small
+# model write malformed tool calls.
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+# No TLS for now: the model server is local. Drop default-features = false to allow https endpoints.
+ureq = { version = "3.6.0", default-features = false, features = ["json"] }
+zbus = "6.6.0"
