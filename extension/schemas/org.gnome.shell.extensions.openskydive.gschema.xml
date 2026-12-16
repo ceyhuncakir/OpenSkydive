@@ -25,5 +25,51 @@
         Base URL of the OpenAI-compatible server that serves the model.
       </description>
     </key>
+    <key name="grounder-endpoint" type="s">
+      <default>''</default>
+      <summary>Visual grounder server</summary>
+      <description>
+        Optional URL of a fast visual grounder (for example http://127.0.0.1:8023/v1)
+        to run the plan-and-ground loop instead of a single model loop.
+      </description>
+    </key>
+    <key name="use-daemon" type="b">
+      <default>true</default>
+      <summary>Keep a persistent harness daemon</summary>
+      <description>
+        When enabled, keep PipeWire capture and virtual input warm in `openskydive daemon`
+        across tasks instead of starting a new session for every prompt.
+      </description>
+    </key>
+    <key name="voice-toggle" type="as">
+      <default><![CDATA[['<Control><Alt>v']]]></default>
+      <summary>Talk to OpenSkydive</summary>
+      <description>
+        Start voice input to give a new task, or steer a running task mid-flight.
+      </description>
+    </key>
+    <key name="stt-endpoint" type="s">
+      <default>'http://127.0.0.1:8024/v1'</default>
+      <summary>Speech-to-text server</summary>
+      <description>
+        Base URL of the OpenAI-compatible /v1/audio/transcriptions server.
+      </description>
+    </key>
+    <key name="early-start" type="b">
+      <default>true</default>
+      <summary>Act while talking</summary>
+      <description>
+        Start acting on partial speech while you are still talking, then steer
+        with the rest of your sentence.
+      </description>
+    </key>
+    <key name="monitor" type="s">
+      <default>''</default>
+      <summary>Monitor connector</summary>
+      <description>
+        Monitor connector name to capture and control (for example DP-3).
+        Leave empty for the primary monitor.
+      </description>
+    </key>
   </schema>
 </schemalist>

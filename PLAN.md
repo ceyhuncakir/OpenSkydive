@@ -6,11 +6,26 @@ own machine by default.
 
 **Status (2026-12-15):**
 
-- Phase 1 (speed test): the test code is in `bench/`, but no timing has been
-  measured yet because it needs a free GPU. See [Phase 1 results](#phase-1-results).
-- Phase 2 (harness): the harness in `harness/` and its on-screen layer in
-  `extension/` are built and work on a hidden test desktop. Neither has run on a
-  real desktop yet. See [Phase 2 status](#phase-2-status).
+- Phase 1 (speed test): measured on an RTX 4090 for Holo3.1 0.8B and 4B (BF16,
+  FP8 weights+KV, paired planner+grounder, and 16×16 reaction grid). The 9B and
+  35B still need disk space. See [Phase 1 results](#phase-1-results).
+- Phase 2 (harness): the harness in `harness/` and its GNOME Shell layer in
+  `extension/` run with warm `daemon`/`send`, `execute_plan` multi-step batching,
+  and Mutter native clipboard paste; **11/11** tasks in `bench/tasks.py` pass on
+  the hidden test desktop. Neither has run on a real desktop yet. See
+  [Phase 2 status](#phase-2-status).
+- On-screen layer (2026-12-17): redesigned around one mark, a landing target, in
+  navy and amber; the harness now reports each step in plain words ("Clicking Save
+  button"). Checked state by state on the hidden desktop with `extension/preview.sh`,
+  and end to end with a scripted stand-in for the model. Not yet run with a real one.
+- Phase 6 (macOS, 2026-12-17): the harness is split into shared code and a backend
+  per system, and a macOS backend is written (ScreenCaptureKit, Quartz events, an
+  AppKit layer). It passes `cargo check --target aarch64-apple-darwin` and has
+  **never been built or run on a Mac**. See the [README](README.md#macos).
+- Phase 3 (voice, steering & annotations): local CPU Parakeet TDT 0.6B INT8 STT
+  (`bench/serve_stt.sh`, 0 MiB VRAM), `openskydive voice` / `Ctrl+Alt+V`, mid-task
+  `openskydive steer`, and overlay `annotate` callouts are built and verified in
+  `bench/tasks.py`. Selective safety gating (Phase 4) remains next.
 
 ## What Skydive is
 
@@ -130,7 +145,8 @@ terms), and the D2E recorder for synchronized screen, keyboard and mouse capture
 4. **Safety and scores.** Confirmation gate, prompt-injection tests, then
    OSWorld-Verified and OSWorld 2.1 with time per task.
 5. **Fine-tune** the actor and measure the gain.
-6. **macOS port**, and the research track if wanted.
+6. **macOS port**, and the research track if wanted. The port is written; it is done
+   when the tasks in `bench/tasks.py` pass on a Mac.
 
 ## Phase 1 results
 
@@ -146,42 +162,92 @@ How to run it is in the [README](README.md#speed-test). What the test does:
 - "See to click" is the time to encode the frame plus the time until the model's
   answer is complete. Capture and input injection are not in it yet.
 
-### Measured so far
+### Measured on the GPU
 
-**There are no latency numbers yet.** On 2026-12-15 the GPU was shared with other
-jobs and the server ran out of GPU memory at start, so no timing run was made.
+RTX 4090 with nothing else on it, vLLM 0.35, unquantized weights, 40 requests per
+row after 3 warm-up requests, 2026-12-15. Times are the median from sending the
+request to the complete answer. Encoding the frame adds 5 to 14 ms.
 
-What was checked instead: Holo3.1 0.8B on the CPU, through the same test code, to
-prove the chain works. Its timings were thrown away.
+One "where is it" call (`ground`, reasoning off):
 
-| Check | Frame sent | Hits | Tokens in | Tokens out |
-|---|---|---|---|---|
-| `ground`, reasoning off | 1280 x 720 | 10 of 10 | 1,041 | 14 |
-| `ground`, reasoning off | 1920 x 1080 | 4 of 4 | 2,201 | 14 |
-| `step`, reasoning off | 1280 x 720 | 10 of 10 | 1,596 | 98 |
-| `step`, reasoning on | 1280 x 720 | 3 of 3 | 1,594 | 126 |
+| Frame sent | 0.8B | 4B |
+|---|---|---|
+| 1920 x 1080 | 116 ms, 40 of 40 hits | 370 ms, 40 of 40 |
+| 1280 x 720 | 74 ms, 40 of 40 | 240 ms, 40 of 40 |
+| 960 x 540 | 70 ms, **1 of 40** | 201 ms, 40 of 40 |
+
+One agent step that answers with a tool call (`step`, 1280 x 720 frame):
+
+| Setting | 0.8B | 4B |
+|---|---|---|
+| reasoning off, `tool_choice="required"` | 175 ms, 40 of 40 | 599 ms, **35 of 40** |
+| reasoning off, `tool_choice="auto"` | 254 ms, 40 of 40 | 1,284 ms, 39 of 40 |
+| reasoning on, `tool_choice="required"` | 292 ms, **28 of 40** | 1,570 ms, 40 of 40 |
 
 What this shows:
 
-- The prompt conventions and the scoring work. Even the smallest model finds every
-  button on this easy task.
-- A full-HD frame costs about 2,040 image tokens and a 1280 x 720 frame about 900.
-- A tool-call step writes about 100 tokens, against 14 for the plain "where is it"
-  call. The model writes a sentence first and fills in an element description,
-  even with reasoning off. Output length is the first thing to cut in the fast
-  loop: use the short JSON call, or constrain the step to a compact action format.
-- With reasoning on, the 0.8B model did not close its reasoning block before the
-  tool call. Watch the `no_click` count when running `--think` on vLLM.
+- A click decision takes 0.07 to 0.4 seconds. An agent step with reasoning on the
+  4B takes about 1.6 seconds, most of it writing about 150 output tokens at
+  roughly 120 tokens per second.
+- Shrinking the frame buys little time and can cost everything: at 960 x 540 the
+  0.8B can no longer read the labels.
+- The fast settings are the fragile ones. With reasoning off and a forced tool
+  call, the 4B wrote lists where a coordinate belongs in 5 of 40 steps. With
+  reasoning on, the 0.8B missed 12 of 40, ten of them with no call at all. The 4B
+  with reasoning on made no mistake, which is the setting H Company documents.
+- The synthetic scenes are easy, so "40 of 40" says the setup works, not that the
+  model is reliable on real screens.
 
-Limits of this check: it used the CPU server in `bench/serve_cpu.py`, which has no
-constrained output and its own small tool-call parser instead of vLLM's. `step`
-mode has not yet run against a real vLLM server.
+The result files are in `bench/results/`. The 0.8B agent-step rows were measured
+before a file-naming bug was fixed and their files were not kept.
+
+Real tasks through the harness on a test desktop, 4B on the GPU, default settings:
+
+| Task | Result | Time |
+|---|---|---|
+| Type a sentence into GNOME Text Editor | Done | 4 s, 2 steps |
+| Click the Delete button (test app) | Done | 3 s, 2 steps |
+| Type a name into a field and press Enter, with the focus elsewhere | Done, after the typing action was changed to click the field first | 6 s, 3 steps |
+| "Open YouTube, find a video about John Hammond and open one." in Firefox | The video opened, through two cookie walls, but the run hit its 20-step limit before the model could say so | 50 s, 20 steps |
+
+One run each. A step costs about 2.5 seconds: 1.1 to 1.9 for the model, the rest
+waiting for the screen to settle.
+
+#### Paired FP8 + `execute_plan` + Reaction Grid (`1280×720`, 2026-12-15)
+
+Co-hosting FP8 `Holo-3.1-4B` (`PLANNER_GPU=0.50`, `KV_DTYPE=fp8`, port `8021`) +
+`Holo-3.1-0.8B` (`GROUNDER_GPU=0.88` ceiling, port `8023`) via `bench/serve_pair.sh`:
+
+- **16×16 blue-square reaction benchmark** (`bench/reaction_grid.py`, 15 s, `openskydive react`):
+  - `0.8B + 4B FP8` fallback: **304.0 clicks/min**, **199.0 ms avg** (`136.8 ms` p50), **82.6% accuracy (`76/92`)**.
+  - `4B FP8`: **224.0 clicks/min**, **272.7 ms avg** (`265.0 ms` p50), **96.6% accuracy (`56/58`)**.
+- **Warm daemon + `execute_plan` + local CPU STT (`bench/tasks.py`, 11/11 pass, 0 shell journal errors):**
+  - Single click (`Click Delete.`): **1.15 s** (0 thinking retries).
+  - Two-step batch (`Click Save, then click Cancel.`): **1.56 s** (0 thinking retries).
+  - Five-event form batch (`Save`, `Cancel`, `Grace Hopper` + `Enter`, `Delete`): **3.13 s** (0 thinking retries; down from 9.19 s before `execute_plan`).
+  - Real apps & Phase 3 checks: GNOME Text Editor file save (**2.73 s**), GNOME Calculator `7*8=56` (**5.99 s**), Nautilus file listing (**0.52 s**), overlay `annotate` without clicking (**1.41 s**), synthesized WAV -> Parakeet CPU STT -> daemon click (**3.09 s**), and mid-task `steer` interrupting `Wait 6s` -> Save instead of Delete (**4.06 s**).
+- **Long-horizon hybrid checks (`bench/long_horizon.py`, `--allow-shell --max-images 2 --keep-images 1 --reflect-every 3`):**
+  - Hybrid `run_shell` (`sales.csv` -> `total.txt = 42` isolated inside test desktop `$HOME`) + Contact form input + Save: **6.15 s**.
+  - Working memory retention (`secret_code.txt = SKY-7492`) across clicks, scroll, and aggressive screenshot eviction (`max-images=2`): **6.13 s**.
+
+### Checked earlier on the CPU
+
+Before the GPU was free, Holo3.1 0.8B ran on the CPU through the same test code
+to prove the chain works; those timings were thrown away. It also showed that a
+tool-call step writes about 100 tokens against 14 for the plain "where is it"
+call, and that a full-HD frame is about 2,040 image tokens and a 1280 x 720 frame
+about 900.
 
 ### Still to do
 
-The full run needs a free 24 GB GPU and about 55 GB of disk for the four models
-(Holo3.1 0.8B, 4B and 9B on vLLM; Holo4 35B-A3B as a 4-bit GGUF on llama.cpp,
-which `bench/serve.sh` does not cover yet). For each model:
+- **Holo3.1 9B and Holo4 35B-A3B.** They need about 19 GB and 21 GB of disk. `bench/serve.sh` now supports `QUANT=fp8` and `KV_DTYPE=fp8` for vLLM, and `bench/serve_gguf.sh` covers 4-bit GGUFs on `llama-server`.
+- **A harder accuracy set** (a ScreenSpot-Pro subset). The synthetic scenes are too
+  easy to separate the models.
+- **A loop measurement:** `bench/latency.py --mode loop` now simulates multi-turn runs with batched image eviction and logs `cached_tokens_mean` and `decode_tok_s_p50` — still to be measured on the GPU.
+- **A compact action format,** `--compact-tools` is ready in both `bench/latency.py` and the harness for A/B testing, alongside `press_enter` on `type_text` and multi-tool batches.
+- **Choose the actor.** The harness now defaults to `--think auto` (fast without reasoning on routine steps, enabling thinking on retries or stalls), `--send-width` capped at 1280, batched screenshot eviction (`--max-images 5 --keep-images 2`) to preserve prefix caching, pixel-diff settle detection, streaming SSE with mid-stream cancel, TLS + API key auth, an optional `--planner-endpoint`, a fast plan-and-ground loop (`--grounder-endpoint`, co-hosted via `bench/serve_pair.sh`), and a warm `daemon` / `send` mode.
+
+To run the matrix for one model:
 
 ```bash
 bench/serve.sh Hcompany/Holo-3.1-4B
@@ -189,17 +255,9 @@ uv run bench/latency.py --mode ground --send 1920x1080
 uv run bench/latency.py --mode ground --send 1280x720
 uv run bench/latency.py --mode ground --send 960x540
 uv run bench/latency.py --mode step --send 1280x720
-uv run bench/latency.py --mode step --think --send 1280x720
+uv run bench/latency.py --mode step --send 1280x720 --tool-choice auto
+uv run bench/latency.py --mode step --send 1280x720 --think
 ```
-
-Then:
-
-- Add a harder accuracy set (a ScreenSpot-Pro subset). The synthetic scenes are too
-  easy to separate the models.
-- Add a loop measurement: a step with two earlier screenshots already in the
-  prefix cache, which is what the real loop will see.
-- Choose the actor. Proposed target: median see-to-click under 500 ms, with the
-  smallest model whose accuracy holds on the harder set.
 
 ## Phase 2 status
 
@@ -255,6 +313,12 @@ it off), which is also what H Company recommends for agent loops.
 
 ### How the on-screen layer works
 
+- The harness drives the layer through one interface (`harness/src/overlay/`): on
+  GNOME it calls the Shell extension over D-Bus, on macOS it draws the layer itself.
+- GNOME records the monitor with the shell's widgets on it, so the model sees the
+  layer and every repaint is a frame to wait out. The layer therefore does not move
+  while a task runs, and the running status stays in the top strip that the settle
+  check ignores. On macOS the capture leaves the harness's windows out.
 - The extension exports `dev.openskydive.Overlay` on the shell's D-Bus name. The
   harness reports to it (`Begin`, `Status`, `Aim`, `End`) and asks it before every
   action (`MayAct`: go, paused or stop), then says when the action is over
@@ -284,30 +348,28 @@ the dropped action after Resume.
   case it hurts.
 - Stopping the sharing from GNOME's indicator ends the Mutter session but not the
   PipeWire reader, so the harness listens for Mutter's `Closed` signal.
+- vLLM needs `VLLM_USE_FLASHINFER_SAMPLER=0` on a machine whose gcc is newer than
+  its CUDA toolkit supports, or it dies at start. `bench/serve.sh` sets it.
 - Typing goes wherever the keyboard focus is. In the failed run above, a space and
   Enter meant for a text field pressed a Delete button instead, and the model did
-  not notice. The safety gate has to cover typing, not only clicks, and a claimed
-  success needs checking against the screen.
+  not notice. The 4B made the same mistake, so the typing action now takes the
+  field's position and clicks it first. A claimed success still needs checking
+  against the screen.
 
 ### Not done yet
 
-- **A run on a live desktop.** Neither `--live` nor the extension has been tried
-  on a real desktop, and the pause has never seen a physical mouse or keyboard.
+- **A run on a Mac.** The macOS backend has only been type-checked on Linux.
+- **The redesigned layer with a real model.** It was checked with a scripted
+  stand-in; `bench/tasks.py` has not been run since (it needs the GPU servers up).
+- **A run on a live desktop.** The extension is installed, monitors and default mic are verified, and neither `--live` action injection nor physical mouse/keyboard pause has been exercised yet.
 - **Esc twice to stop.** GNOME does not let an extension see Esc without taking it
   away from every app, the harness's own key presses included. Stop is the
-  shortcut, the panel status or the bar.
-- **Status when an app is full screen.** The panel is hidden then, so the status
-  is too. The pause bar and the shortcut still work.
+  shortcut, the panel status, the fullscreen floating pill, or the bar.
 - **Keeping the layer out of the model's screenshots.** The ring and the bars are
-  hidden whenever the model looks, but the panel status is in every frame.
+  hidden whenever the model looks, while the panel status / fullscreen pill stays inside the top panel strip ignored by pixel-diff settle checks.
 - **The safety gate.** Today it is all or nothing: ask before every action or
   before none. There are no rules for risky actions and no prompt-injection tests.
-- **Characters outside the active keyboard layout.** Mutter drops them.
-- **More than the primary monitor.**
-- **Native PipeWire capture** instead of the child process, and **streamed model
-  replies** so an action can start before the reply is complete.
-- **The 20 everyday tasks** that close phase 2. They need a bigger model than the
-  0.8B, which means the GPU.
+- **Native PipeWire capture** instead of the child process. (Multi-monitor selection `--monitor`/`openskydive monitors`, fullscreen floating pill, early-start streaming voice, streamed model replies with mid-stream cancel, pixel-diff frame settling, batched prefix-cache eviction, adaptive thinking, planner escalation, Mutter native RemoteDesktop clipboard paste, warm `daemon`/`send`/`steer`, `execute_plan` batching, overlay `annotate`, and local Parakeet CPU STT are now in the harness.)
 
 ## What to expect
 

@@ -8,10 +8,10 @@
 # carries the screen capture), the system services and the rest of the disk.
 #
 # Usage:
-#   harness/test-desktop.sh start [WIDTHxHEIGHT] [--extension] [--endpoint=URL]
+#   harness/test-desktop.sh start [WIDTHxHEIGHT] [--extension] [--endpoint=URL] [--grounder-endpoint=URL] [--no-daemon]
 #                                                  start it (default 1280x720); --extension
 #                                                  also loads the OpenSkydive shell extension,
-#                                                  --endpoint sets the model server it uses
+#                                                  --endpoint/--grounder-endpoint set the model servers
 #   harness/test-desktop.sh run <command...>       start an app on it
 #   harness/test-desktop.sh env <command...>       run a command in its environment and wait
 #                                                  (gsettings, gdbus, ...)
@@ -71,10 +71,14 @@ case "${1:-}" in
     SIZE=1280x720
     EXTENSION=no
     ENDPOINT=
+    GROUNDER_ENDPOINT=
+    USE_DAEMON=yes
     for arg in "${@:2}"; do
       case "$arg" in
         --extension) EXTENSION=yes ;;
         --endpoint=*) ENDPOINT=${arg#--endpoint=} ;;
+        --grounder-endpoint=*) GROUNDER_ENDPOINT=${arg#--grounder-endpoint=} ;;
+        --no-daemon) USE_DAEMON=no ;;
         *x*) SIZE=$arg ;;
         *) echo "unknown option: $arg" >&2; exit 1 ;;
       esac
@@ -101,10 +105,18 @@ case "${1:-}" in
     if [ "$EXTENSION" = yes ]; then
       # Same install script as for the real desktop, pointed at the throwaway home.
       desktop_env "$(dirname "$0")/../extension/install.sh" >/dev/null
+      EXT_SCHEMAS="$RT/home/.local/share/gnome-shell/extensions/openskydive@ceyhun.dev/schemas"
       if [ -n "$ENDPOINT" ]; then
-        desktop_env gsettings \
-          --schemadir "$RT/home/.local/share/gnome-shell/extensions/openskydive@ceyhun.dev/schemas" \
+        desktop_env gsettings --schemadir "$EXT_SCHEMAS" \
           set org.gnome.shell.extensions.openskydive endpoint "$ENDPOINT"
+      fi
+      if [ -n "$GROUNDER_ENDPOINT" ]; then
+        desktop_env gsettings --schemadir "$EXT_SCHEMAS" \
+          set org.gnome.shell.extensions.openskydive grounder-endpoint "$GROUNDER_ENDPOINT"
+      fi
+      if [ "$USE_DAEMON" = no ]; then
+        desktop_env gsettings --schemadir "$EXT_SCHEMAS" \
+          set org.gnome.shell.extensions.openskydive use-daemon false
       fi
       set_key org.gnome.shell disable-user-extensions false
       set_key org.gnome.shell enabled-extensions "['openskydive@ceyhun.dev']"

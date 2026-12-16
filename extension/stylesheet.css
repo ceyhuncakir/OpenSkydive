@@ -1,63 +1,263 @@
-/* The bar under the top panel: task box, "paused" notice, final message. */
-.openskydive-bar {
-    background-color: rgba(17, 19, 27, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 18px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-    padding: 8px 12px;
-    spacing: 10px;
+/* OpenSkydive's on-screen layer.
+ *
+ * Six colours, named after the jump:
+ *   stratosphere #12254a  the surface of everything the layer puts on screen
+ *   cloud        #f4f7fc  text
+ *   haze         #9db2d6  quiet text, hairlines
+ *   canopy       #ffb224  the agent: what it does, where it aims, the main button
+ *   contrail     #7fd4ff  waiting for you (paused, stopped)
+ *   flare        #ff5d4d  stop, and anything that failed
+ *
+ * The drawn marks in extension.js use the same values.
+ */
+
+/* ---- the bar: task palette, or a one-line strip under the panel ---------- */
+
+.openskydive-card {
+    background-gradient-direction: vertical;
+    background-gradient-start: #1a3467;
+    background-gradient-end: #12254a;
+    border: 1px solid rgba(157, 178, 214, 0.30);
+    box-shadow: 0 14px 38px rgba(6, 14, 34, 0.48);
+    color: #f4f7fc;
 }
 
-.openskydive-label {
-    color: rgba(236, 239, 244, 0.96);
-    font-size: 14px;
-    padding: 0 6px;
+.openskydive-palette {
+    border-radius: 20px;
+}
+
+.openskydive-strip {
+    border-radius: 16px;
+}
+
+/* Behind the open palette. Light: the screen stays readable while you word the task. */
+.openskydive-scrim {
+    background-color: rgba(6, 14, 34, 0.22);
+}
+
+.openskydive-palette-row {
+    padding: 16px 20px 14px 20px;
+    spacing: 14px;
+}
+
+.openskydive-palette-glyph {
+    width: 26px;
+    height: 26px;
 }
 
 .openskydive-entry {
-    width: 560px;
-    color: #ffffff;
-    font-size: 15px;
-    background-color: rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 8px 12px;
+    width: 580px;
+    color: #f4f7fc;
+    caret-color: #ffb224;
+    selection-background-color: rgba(255, 178, 36, 0.38);
+    font-size: 20px;
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+}
+
+.openskydive-entry:focus,
+.openskydive-entry:hover {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.openskydive-entry StLabel {
+    color: #9db2d6;
+}
+
+.openskydive-hints {
+    border-top: 1px solid rgba(157, 178, 214, 0.20);
+    padding: 10px 20px 12px 20px;
+    spacing: 7px;
+}
+
+.openskydive-key {
+    color: #f4f7fc;
+    font-size: 11px;
+    font-weight: bold;
+    background-color: rgba(157, 178, 214, 0.16);
+    border: 1px solid rgba(157, 178, 214, 0.34);
+    border-radius: 6px;
+    padding: 1px 7px;
+}
+
+.openskydive-hint {
+    color: #9db2d6;
+    font-size: 12px;
+    padding-right: 12px;
+}
+
+.openskydive-strip-row {
+    padding: 8px 9px 8px 16px;
+    spacing: 10px;
+}
+
+.openskydive-text {
+    color: #f4f7fc;
+    font-size: 14px;
+}
+
+.openskydive-message {
+    max-width: 640px;
+    padding-right: 8px;
+}
+
+.openskydive-quiet {
+    color: #9db2d6;
+    font-size: 14px;
+}
+
+.openskydive-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+}
+
+.openskydive-dot-run {
+    background-color: #ffb224;
+}
+
+.openskydive-dot-wait {
+    background-color: #7fd4ff;
+}
+
+.openskydive-dot-stop {
+    background-color: #ff5d4d;
+}
+
+.openskydive-meter {
+    width: 30px;
+    height: 18px;
 }
 
 .openskydive-button {
-    color: #ffffff;
+    color: #f4f7fc;
+    font-size: 13px;
     font-weight: bold;
-    background-color: rgba(255, 255, 255, 0.14);
-    border-radius: 12px;
-    padding: 6px 16px;
+    background-color: rgba(157, 178, 214, 0.18);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 5px 14px;
 }
 
-.openskydive-button:hover {
-    background-color: rgba(255, 255, 255, 0.26);
+.openskydive-button:hover,
+.openskydive-button:focus {
+    background-color: rgba(157, 178, 214, 0.32);
+}
+
+.openskydive-button:focus {
+    border-color: #f4f7fc;
+}
+
+.openskydive-primary {
+    color: #12254a;
+    background-color: #ffb224;
+}
+
+.openskydive-primary:hover,
+.openskydive-primary:focus {
+    background-color: #ffc658;
 }
 
 .openskydive-stop {
-    background-color: #c01c28;
+    color: #ff8f83;
+    background-color: rgba(255, 93, 77, 0.14);
+    border-color: rgba(255, 93, 77, 0.55);
 }
 
-.openskydive-stop:hover {
-    background-color: #e01b24;
-}
-
-/* Status in the top panel while a task runs. Click it to stop. */
-.openskydive-indicator {
+.openskydive-stop:hover,
+.openskydive-stop:focus {
     color: #ffffff;
-    font-weight: bold;
-    background-color: #c64600;
-    border-radius: 12px;
-    padding: 0 12px;
-    margin: 4px 6px;
+    background-color: #ff5d4d;
 }
 
-/* Where the next click will land. */
-.openskydive-ring {
-    width: 44px;
-    height: 44px;
-    border: 3px solid #ff7800;
-    border-radius: 25px;  /* half of the width plus both borders: a circle */
-    background-color: rgba(255, 120, 0, 0.20);
+/* ---- the status pill, in the top panel and floating ---------------------- */
+
+.openskydive-pill {
+    background-color: #12254a;
+    border: 1px solid rgba(157, 178, 214, 0.34);
+    border-radius: 12px;
+    padding: 0 4px 0 9px;
+    margin: 3px 0;
+    spacing: 7px;
+}
+
+.openskydive-glyph {
+    width: 14px;
+    height: 14px;
+}
+
+.openskydive-pill-text {
+    color: #f4f7fc;
+    font-size: 13px;
+    font-weight: bold;
+    max-width: 380px;
+}
+
+/* The whole pill stops the run; this says so. */
+.openskydive-pill-stop {
+    color: #ff8f83;
+    font-size: 12px;
+    font-weight: bold;
+    background-color: rgba(255, 93, 77, 0.16);
+    border-radius: 8px;
+    padding: 1px 8px;
+    margin: 2px 0 2px 3px;
+}
+
+.openskydive-float {
+    border-radius: 13px;
+    box-shadow: 0 6px 18px rgba(6, 14, 34, 0.40);
+}
+
+.openskydive-float .openskydive-pill {
+    margin: 0;
+    padding: 4px 4px 4px 10px;
+    border-radius: 13px;
+}
+
+.openskydive-float:hover .openskydive-pill-stop,
+.panel-button:hover .openskydive-pill-stop {
+    color: #ffffff;
+    background-color: #ff5d4d;
+}
+
+/* ---- on the screen: where it aims, and "look here" ----------------------- */
+
+/* The landing target, drawn in extension.js. */
+.openskydive-marker {
+    width: 56px;
+    height: 56px;
+}
+
+/* What the click is for, beside the target. */
+.openskydive-chip {
+    color: #12254a;
+    font-size: 13px;
+    font-weight: bold;
+    background-color: #ffb224;
+    border-radius: 9px;
+    padding: 3px 10px;
+    box-shadow: 0 4px 12px rgba(6, 14, 34, 0.35);
+}
+
+/* "Show me where": a ring with an open centre, and a callout. */
+.openskydive-pin {
+    width: 64px;
+    height: 64px;
+}
+
+.openskydive-callout {
+    color: #f4f7fc;
+    font-size: 13px;
+    font-weight: bold;
+    background-color: #12254a;
+    border: 1px solid #ffb224;
+    border-radius: 10px;
+    padding: 5px 11px;
+    box-shadow: 0 6px 18px rgba(6, 14, 34, 0.45);
 }
