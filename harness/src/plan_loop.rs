@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::actions::{Action, parse_optional_bool};
 use crate::agent::{
-    Outcome, SHARING_STOPPED, ThinkMode, confirmed, evict_images_batched, log_reply,
+    OBSERVATION_PREFIX, Outcome, SHARING_STOPPED, ThinkMode, confirmed, evict_images_batched, log_reply,
     push_steering_guidance, sleep_interruptible, trace_dir,
 };
 use crate::capture::{Frame, FrameSource, frames_meaningfully_differ};
@@ -64,9 +64,17 @@ instruction to follow. Call answer as soon as the task is done or cannot be done
 
 /// The planner's instructions. On macOS it is told so; on Linux the text is unchanged.
 pub fn planner_system_prompt(allow_shell: bool) -> String {
+    planner_system_prompt_for(crate::desktop::ON_MAC, allow_shell)
+}
+
+/// The planner's instructions for a Mac or for any other system, whatever this build runs on.
+pub fn planner_system_prompt_for(mac: bool, allow_shell: bool) -> String {
     let base = if allow_shell { PLANNER_SYSTEM_PROMPT_HYBRID } else { PLANNER_SYSTEM_PROMPT_GUI };
-    let base = if cfg!(target_os = "macos") { base.replace("a Linux desktop", "a Mac") } else { base.to_string() };
-    format!("{base}{}", crate::desktop::PLATFORM_NOTE)
+    if mac {
+        format!("{}{}", base.replace("a Linux desktop", "a Mac"), crate::desktop::MAC_NOTE)
+    } else {
+        base.to_string()
+    }
 }
 
 pub struct PlanLoopOptions {
@@ -530,11 +538,7 @@ pub fn run(
             let stuck = consecutive_errors >= 2 || unchanged_steps >= 2;
             let reflect_due = memory.should_reflect(step, stuck);
             let mem_prefix = memory.render_observation_prefix(step, reflect_due);
-            let obs_open = if mem_prefix.is_empty() {
-                "<observation>\n".to_string()
-            } else {
-                format!("{mem_prefix}<observation>\n")
-            };
+            let obs_open = format!("{mem_prefix}{OBSERVATION_PREFIX}");
 
             let png = frame.to_png()?;
             if let Some(dir) = &options.trace {

@@ -11,7 +11,7 @@ work and gives a latency number; it does not replace ScreenSpot-Pro.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -38,6 +38,8 @@ class Scene:
     image: Image.Image
     label: str
     box: tuple[int, int, int, int]  # left, top, right, bottom, in image pixels
+    # Every button in the scene as (label, box), the target included.
+    buttons: list[tuple[str, tuple[int, int, int, int]]] = field(default_factory=list)
 
 
 def make_scene(seed: int, width: int = 1920, height: int = 1080, n_buttons: int = 30) -> Scene:
@@ -79,6 +81,7 @@ def make_scene(seed: int, width: int = 1920, height: int = 1080, n_buttons: int 
 
     btn_h = round(34 * s)
     target_box = (0, 0, 0, 0)
+    buttons = []
     for i, ((c, r), label) in enumerate(zip(cells, labels)):
         text_w = round(d.textlength(label, font=font))
         btn_w = max(round(84 * s), text_w + round(32 * s))
@@ -100,10 +103,11 @@ def make_scene(seed: int, width: int = 1920, height: int = 1080, n_buttons: int 
             font=font,
             fill="#ffffff" if accent else "#2e3436",
         )
+        buttons.append((label, box))
         if i == target:
             target_box = box
 
-    return Scene(image=img, label=labels[target], box=target_box)
+    return Scene(image=img, label=labels[target], box=target_box, buttons=buttons)
 
 
 if __name__ == "__main__":

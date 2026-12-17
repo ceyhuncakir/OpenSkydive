@@ -170,11 +170,7 @@ impl Model {
         is_cancelled: impl Fn() -> bool,
     ) -> Result<GroundResult> {
         let schema = xy_schema();
-        let prompt = format!(
-            "Localize an element on the GUI image according to the provided target \
-             and output a click position.\n * You must output a valid JSON following the format: {}\n Your target is:\n{}",
-            schema, target
-        );
+        let prompt = ground_prompt(target);
         let messages = vec![json!({
             "role": "user",
             "content": [
@@ -284,7 +280,18 @@ impl Model {
     }
 }
 
-fn xy_schema() -> Value {
+/// The text of a "where is this element" request. Training data is built from this same text
+/// (see `openskydive prompts`), so a change here means the grounder's training data is rebuilt.
+pub fn ground_prompt(target: &str) -> String {
+    format!(
+        "Localize an element on the GUI image according to the provided target \
+         and output a click position.\n * You must output a valid JSON following the format: {}\n Your target is:\n{}",
+        xy_schema(),
+        target
+    )
+}
+
+pub fn xy_schema() -> Value {
     json!({
         "type": "object",
         "properties": {

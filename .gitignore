@@ -5,3 +5,5 @@ harness/target/
 # traces written by "openskydive run --trace"
 /run[0-9]*/
 bench/results/
+# recorded screens, built training sets and training runs (see TRAINING.md)
+/data/

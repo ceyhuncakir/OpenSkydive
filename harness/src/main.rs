@@ -11,6 +11,7 @@ mod memory;
 mod model;
 mod overlay;
 mod plan_loop;
+mod prompts;
 mod react;
 mod shell;
 mod voice;
@@ -249,7 +250,19 @@ enum Cmd {
     /// List connected monitors and their connector names.
     Monitors,
     /// Save one screenshot as a PNG file.
-    Shot { file: PathBuf },
+    Shot {
+        file: PathBuf,
+        /// Scale the picture to this width, the way frames sent to a model are scaled.
+        #[arg(long)]
+        width: Option<u32>,
+    },
+    /// Print every prompt and tool list the harness sends to a model, as JSON.
+    /// The training data builder reads this, so training and running use the same words.
+    Prompts {
+        /// Which system's wording to print. Default: the one this build runs on.
+        #[arg(long, value_parser = ["linux", "macos"])]
+        platform: Option<String>,
+    },
     /// Open a window that shows the desktop live, to watch the hidden test desktop. View only. GNOME only.
     Watch {
         /// GStreamer video sink that shows the picture.
@@ -373,6 +386,11 @@ fn main() -> Result<()> {
 }
 
 fn run(cli: Cli) -> Result<()> {
+    if let Cmd::Prompts { platform } = &cli.command {
+        let mac = platform.as_deref().map_or(desktop::ON_MAC, |p| p == "macos");
+        print!("{}", prompts::export_text(mac));
+        return Ok(());
+    }
     if let Cmd::Send { task, socket, max_steps, trace, steer_if_busy } = cli.command {
         let sock = match socket {
             Some(p) => p,
@@ -437,7 +455,7 @@ fn run(cli: Cli) -> Result<()> {
     let desktop = Desktop::open(target, cli.monitor.as_deref())?;
 
     match cli.command {
-        Cmd::Send { .. } | Cmd::Steer { .. } | Cmd::Voice { .. } | Cmd::Monitors => unreachable!(),
+        Cmd::Send { .. } | Cmd::Steer { .. } | Cmd::Voice { .. } | Cmd::Monitors | Cmd::Prompts { .. } => unreachable!(),
         Cmd::React {
             target,
             endpoint,
@@ -510,8 +528,10 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
         }
-        Cmd::Shot { file } => {
-            let frames = FrameSource::start(&desktop, desktop.width, desktop.height, 15)?;
+        Cmd::Shot { file, width } => {
+            let width = width.unwrap_or(desktop.width).clamp(1, desktop.width);
+            let height = (desktop.height as u64 * width as u64 / desktop.width as u64) as u32;
+            let frames = FrameSource::start(&desktop, width, height, 15)?;
             let frame = frames.settled(Duration::from_millis(200), Duration::from_secs(5))?;
             fs::write(&file, frame.to_png()?)?;
             println!("{} ({}x{})", file.display(), frame.width, frame.height);

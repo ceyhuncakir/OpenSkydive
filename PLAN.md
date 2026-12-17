@@ -22,6 +22,11 @@ own machine by default.
   per system, and a macOS backend is written (ScreenCaptureKit, Quartz events, an
   AppKit layer). It passes `cargo check --target aarch64-apple-darwin` and has
   **never been built or run on a Mac**. See the [README](README.md#macos).
+- Phase 5 (fine-tuning, 2026-12-17): a recipe and tools for the first part, the
+  grounder, are in [TRAINING.md](TRAINING.md) and `train/`. The tools were run end to
+  end on drawn scenes with both models on the RTX 4090 (0.8B at 960 x 540: 6 of 300
+  before, 299 of 300 after). The Mac screen recorder has **never been run on a Mac**,
+  so no model has been trained on real screens.
 - Phase 3 (voice, steering & annotations): local CPU Parakeet TDT 0.6B INT8 STT
   (`bench/serve_stt.sh`, 0 MiB VRAM), `openskydive voice` / `Ctrl+Alt+V`, mid-task
   `openskydive steer`, and overlay `annotate` callouts are built and verified in
@@ -131,6 +136,10 @@ Two more that we found ourselves, with the 0.8B model:
 4. **Optional research.** Put MiniCPM-o's simultaneous-stream scheme onto a GUI
    model. That would be the new open-source contribution, after version 1 works.
 
+Step 2 has a recipe now, [TRAINING.md](TRAINING.md), and tools for its first part: the
+grounder, trained on Mac screens that macOS labels itself. The tools were run end to end on
+drawn scenes; nothing has been recorded or trained on a real Mac yet.
+
 Useful open pieces for step 2: VideoAgentTrek's Video2Action (labels actions in
 screen recordings), AgentNet (22,625 human trajectories with video; research-only
 terms), and the D2E recorder for synchronized screen, keyboard and mouse capture.
@@ -144,7 +153,7 @@ terms), and the D2E recorder for synchronized screen, keyboard and mouse capture
 3. **Voice.** Streaming speech, early start, interruption, "show me where" drawings.
 4. **Safety and scores.** Confirmation gate, prompt-injection tests, then
    OSWorld-Verified and OSWorld 2.1 with time per task.
-5. **Fine-tune** the actor and measure the gain.
+5. **Fine-tune** the actor and measure the gain. Started: see [TRAINING.md](TRAINING.md).
 6. **macOS port**, and the research track if wanted. The port is written; it is done
    when the tasks in `bench/tasks.py` pass on a Mac.
 
@@ -359,6 +368,9 @@ the dropped action after Resume.
 ### Not done yet
 
 - **A run on a Mac.** The macOS backend has only been type-checked on Linux.
+- **Training on real screens.** `train/collect_mac.py` has to be run on a Mac first; then
+  the first real set, a held-out score, and the later stages listed in
+  [TRAINING.md](TRAINING.md#later-stages-not-built).
 - **The redesigned layer with a real model.** It was checked with a scripted
   stand-in; `bench/tasks.py` has not been run since (it needs the GPU servers up).
 - **A run on a live desktop.** The extension is installed, monitors and default mic are verified, and neither `--live` action injection nor physical mouse/keyboard pause has been exercised yet.

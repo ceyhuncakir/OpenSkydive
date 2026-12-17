@@ -16,12 +16,12 @@ mod macos;
 #[cfg(target_os = "macos")]
 pub use macos::{Desktop, EVENT_TAG, list_monitors};
 
-/// Added to the model's instructions where the system differs from what it assumes.
-#[cfg(target_os = "macos")]
-pub const PLATFORM_NOTE: &str = " This computer is a Mac: shortcuts use cmd where other systems \
+/// Added to the model's instructions on a Mac, where shortcuts differ from what it assumes.
+pub const MAC_NOTE: &str = " This computer is a Mac: shortcuts use cmd where other systems \
 use ctrl (cmd+s, cmd+c, cmd+v, cmd+a), and cmd+space opens Spotlight to start an app.";
-#[cfg(not(target_os = "macos"))]
-pub const PLATFORM_NOTE: &str = "";
+
+/// True when this build runs on a Mac.
+pub const ON_MAC: bool = cfg!(target_os = "macos");
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct MonitorInfo {

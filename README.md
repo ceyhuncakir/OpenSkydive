@@ -172,6 +172,20 @@ and a way to start at login. The model servers still need a GPU machine; point
 `--endpoint` at it. Shortcuts in tasks are Mac shortcuts (`cmd+s`), and the model is
 told so.
 
+## Training
+
+[TRAINING.md](TRAINING.md) is the recipe for making the small models accurate on a Mac:
+record real screens that macOS labels itself, build a checked training set, fine-tune on
+one 24 GB GPU and measure before and after. The tools are in `train/`.
+
+```bash
+openskydive prompts --platform macos     # the prompts training data is built from
+openskydive shot shot.png --width 1280   # a screenshot scaled as the model sees it
+```
+
+The tools were run end to end on drawn scenes. The Mac recorder has not been run on a Mac
+yet, so no model has been trained on real screens.
+
 ## Speed test
 
 The test measures how long a model takes from getting a screenshot to deciding
